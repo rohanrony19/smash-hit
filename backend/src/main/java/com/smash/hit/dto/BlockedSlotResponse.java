@@ -13,5 +13,5 @@ public record BlockedSlotResponse(
     LocalTime startTime,
     LocalTime endTime,
     String reason
-
+  
 ) {}
