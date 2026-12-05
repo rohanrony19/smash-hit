@@ -52,6 +52,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new BadCredentialsException("Invalid credentials");
         }
 
+        long tokenVersion = userRepository.findByEmail(email)
+                .map(User::getTokenVersion)
+                .orElse(-1L);
+        
         Authentication authentication;
 
         try {
@@ -69,7 +73,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .orElseThrow(() ->
                         new BadCredentialsException("Invalid credentials"));
 
-        if (!user.isActive()) {
+        if (!user.isActive() || user.getTokenVersion() != tokenVersion) {
             throw new BadCredentialsException("Invalid credentials");
         }
 

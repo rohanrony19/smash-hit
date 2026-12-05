@@ -11,4 +11,6 @@ public interface CourtRepository extends JpaRepository<Court, Long>{
 	List<Court> findByActiveTrue();
 	
 	boolean existsByCourtNumber(int courtNumber);
+	
+	boolean existsByCourtNumberAndIdNot(int courtNumber, Long id);
 }

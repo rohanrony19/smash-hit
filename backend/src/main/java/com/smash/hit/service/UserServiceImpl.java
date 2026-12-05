@@ -21,6 +21,7 @@ import com.smash.hit.entity.Role;
 import com.smash.hit.entity.User;
 import com.smash.hit.exception.DuplicateEmailException;
 import com.smash.hit.exception.ResourceNotFoundException;
+import com.smash.hit.repository.PasswordResetOtpRepository;
 import com.smash.hit.repository.UserRepository;
 
 @Service
@@ -28,11 +29,16 @@ public class UserServiceImpl implements UserService{
 
 	private final UserRepository userRepository;
 	private final PasswordEncoder passwordEncoder;
+	private final PasswordResetOtpRepository otpRepository;
 	
-	public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder) {
-		super();
-		this.userRepository = userRepository;
-		this.passwordEncoder = passwordEncoder;
+	public UserServiceImpl(
+	        UserRepository userRepository,
+	        PasswordEncoder passwordEncoder,
+	        PasswordResetOtpRepository otpRepository) {
+
+	    this.userRepository = userRepository;
+	    this.passwordEncoder = passwordEncoder;
+	    this.otpRepository = otpRepository;
 	}
 
 	@Transactional
@@ -43,7 +49,7 @@ public class UserServiceImpl implements UserService{
 				.trim().toLowerCase(Locale.ROOT);
 		
 		if(userRepository.existsByEmail(email)) {
-			throw new IllegalArgumentException("Email already exists");
+			throw new DuplicateEmailException("Email already exists");
 		}
 		
 		String password = request.password();
@@ -136,7 +142,7 @@ public class UserServiceImpl implements UserService{
 	public UserProfileResponse updateUser(
 	        Long id, UserUpdateRequest request) {
 
-	    User user = userRepository.findById(id)
+	    User user = userRepository.findByIdForUpdate(id)
 	            .orElseThrow(() ->
 	                    new ResourceNotFoundException("User not found"));
 
@@ -157,7 +163,7 @@ public class UserServiceImpl implements UserService{
 	@PreAuthorize("hasRole('ADMIN')")
 	public void deactivateUser(Long id) {
 
-	    User user = userRepository.findById(id)
+	    User user = userRepository.findByIdForUpdate(id)
 	            .orElseThrow(() ->
 	                    new ResourceNotFoundException("User not found"));
 
@@ -169,6 +175,9 @@ public class UserServiceImpl implements UserService{
 	    if (user.isActive()) {
 	        user.setActive(false);
 	        user.setTokenVersion(user.getTokenVersion() + 1);
+
+	        otpRepository.findByUserId(user.getId())
+	                .ifPresent(otp -> otp.setUsed(true));
 	    }
 	}
 	
@@ -177,7 +186,7 @@ public class UserServiceImpl implements UserService{
 	@PreAuthorize("hasRole('ADMIN')")
 	public void activateUser(Long id) {
 
-	    User user = userRepository.findById(id)
+	    User user = userRepository.findByIdForUpdate(id)
 	            .orElseThrow(() ->
 	                    new ResourceNotFoundException("User not found"));
 
@@ -252,5 +261,7 @@ public class UserServiceImpl implements UserService{
 
 	    user.setPassword(passwordEncoder.encode(request.newPassword()));
 	    user.setTokenVersion(user.getTokenVersion() + 1);
+	    otpRepository.findByUserId(user.getId())
+        .ifPresent(otp -> otp.setUsed(true));
 	}
 }

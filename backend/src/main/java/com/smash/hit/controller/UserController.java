@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import com.smash.hit.dto.MessageResponse;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,11 +42,13 @@ public class UserController {
 	
 	@PatchMapping("/unlock")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> unlockAccount(@RequestParam String email) {
+	public ResponseEntity<MessageResponse> unlockAccount(
+	        @RequestParam String email) {
 
 	    accountLockService.unlockAccount(email);
 
-	    return ResponseEntity.noContent().build();
+	    return ResponseEntity.ok(
+	            new MessageResponse("Account unlocked successfully"));
 	}
 	
 	@PostMapping
@@ -67,20 +70,24 @@ public class UserController {
 	
 	@PatchMapping("/{id}/deactivate")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> deactivateUser(@PathVariable Long id) {
+	public ResponseEntity<MessageResponse> deactivateUser(
+	        @PathVariable Long id) {
 
 	    userService.deactivateUser(id);
 
-	    return ResponseEntity.noContent().build();
+	    return ResponseEntity.ok(
+	            new MessageResponse("Account deactivated successfully"));
 	}
 	
 	@PatchMapping("/{id}/activate")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ResponseEntity<Void> activateUser(@PathVariable Long id) {
+	public ResponseEntity<MessageResponse> activateUser(
+	        @PathVariable Long id) {
 
 	    userService.activateUser(id);
 
-	    return ResponseEntity.noContent().build();
+	    return ResponseEntity.ok(
+	            new MessageResponse("Account activated successfully"));
 	}
 	
 	@PatchMapping("/me")
@@ -97,12 +104,13 @@ public class UserController {
 	}
 	
 	@PatchMapping("/me/password")
-	public ResponseEntity<Void> changePassword(
+	public ResponseEntity<MessageResponse> changePassword(
 	        Authentication authentication,
 	        @Valid @RequestBody ChangePasswordRequest request) {
 
 	    userService.changePassword(authentication.getName(), request);
 
-	    return ResponseEntity.noContent().build();
+	    return ResponseEntity.ok(
+	            new MessageResponse("Password changed successfully"));
 	}
 }

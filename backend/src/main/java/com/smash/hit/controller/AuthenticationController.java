@@ -16,7 +16,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
-import java.util.Map;
+import com.smash.hit.dto.MessageResponse;
+import org.springframework.web.server.ResponseStatusException;
 
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.http.HttpStatus;
@@ -61,68 +62,71 @@ public class AuthenticationController {
             @Valid @RequestBody UserLoginRequest request,
             HttpServletRequest httpRequest) {
 
-        String ipAddress = httpRequest.getRemoteAddr();
-
-        if (loginRateLimitService.isIpBlocked(ipAddress)) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .build();
+        if (loginRateLimitService.isIpBlocked(httpRequest.getRemoteAddr())) {
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many login attempts. Try again later.");
         }
 
         return ResponseEntity.ok(authenticationService.login(request));
     }
     
     @PostMapping("/forgot-password")
-    public ResponseEntity<String> forgotPassword(
+    public ResponseEntity<MessageResponse> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request,
             HttpServletRequest httpRequest) {
 
         if (passwordResetRateLimitService.isForgotPasswordBlocked(
                 httpRequest.getRemoteAddr())) {
 
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body("Too many requests. Try again later.");
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many requests. Try again later.");
         }
 
         try {
             passwordResetService.forgotPassword(request.email());
         } catch (TaskRejectedException ex) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body("Please try again later.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Please try again later.");
         }
 
-        return ResponseEntity.ok(
-                "If the account exists, an OTP will be sent.");
+        return ResponseEntity.ok(new MessageResponse(
+                "If the account exists, an OTP will be sent."));
     }
     
     @PostMapping("/reset-password")
-    public ResponseEntity<String> resetPassword(
+    public ResponseEntity<MessageResponse> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request,
             HttpServletRequest httpRequest) {
 
         if (passwordResetRateLimitService.isResetPasswordBlocked(
                 httpRequest.getRemoteAddr())) {
 
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body("Too many requests. Try again later.");
+            throw new ResponseStatusException(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many requests. Try again later.");
         }
 
         if (!passwordResetService.resetPassword(request)) {
-            return ResponseEntity.badRequest()
-                    .body("Invalid or expired OTP");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid or expired OTP");
         }
 
-        return ResponseEntity.ok("Password reset successful");
+        return ResponseEntity.ok(
+                new MessageResponse("Password reset successful"));
     }
     
     @PostMapping("/logout")
     @SecurityRequirement(name = "bearerAuth")
-    public ResponseEntity<Map<String, String>> logout(
+    public ResponseEntity<MessageResponse> logout(
             Authentication authentication) {
 
         authenticationService.logout(authentication.getName());
 
         return ResponseEntity.ok(
-                Map.of("message", "Logged out successfully")
-        );
+                new MessageResponse("Logged out successfully"));
     }
 }
